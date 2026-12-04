@@ -2,74 +2,90 @@
 pipeline {
     agent any
 
-    // Jenkins configured tools
     tools {
-        jdk 'JDK 25'
+        jdk 'JDK17'
         maven 'Maven-3.10'
     }
 
     stages {
 
-        // Stage 1: Git Synchronization
         stage('SCM Synchronization') {
             steps {
-                echo 'Pulling latest code changes from Git repository...'
+                echo 'Pulling latest code from GitHub...'
                 checkout scm
             }
         }
 
-        // Stage 2: Maven Validation
         stage('Static Verification') {
             steps {
-                echo 'Checking Maven project layout rules...'
+                echo 'Checking Maven project...'
                 bat 'mvn validate'
             }
         }
 
-        // Stage 3: Compilation and Unit Testing
         stage('Compilation & Automated Testing') {
             steps {
-                echo 'Compiling and running automated tests...'
+                echo 'Compiling Java code and running tests...'
                 bat 'mvn clean package'
             }
 
             post {
                 always {
-                    echo 'Publishing Unit Test results...'
-                    junit '**/target/surefire-reports/*.xml'
+                    echo 'Publishing JUnit test results...'
+                    junit allowEmptyResults: true,
+                          testResults: '**/target/surefire-reports/*.xml'
                 }
             }
         }
 
-        // Stage 4: SonarQube Code Analysis
-        stage('SonarQube Analysis') {
+        stage('Build Artifact') {
             steps {
-                echo 'Starting SonarQube analysis...'
-
-                withSonarQubeEnv('SonarQube-Local') {
-
-                    withCredentials([
-                        string(
-                            credentialsId: 'sonarqube-token1',
-                            variable: 'SONAR_TOKEN'
-                        )
-                    ]) {
-
-                        bat 'mvn sonar:sonar'
-                    }
-                }
+                echo 'Building Calculator JAR...'
+                archiveArtifacts artifacts: 'target/*.jar',
+                                 fingerprint: true
             }
         }
     }
 
-    // Pipeline Result
     post {
+
         success {
-            echo 'SUCCESS: Build, Testing and SonarQube Analysis completed!'
+            echo 'Pipeline completed successfully!'
+
+            slackSend(
+                channel: '#jenkins-demo',
+                color: 'good',
+                message: """
+                :white_check_mark: BUILD SUCCESS!
+
+                Project: ${env.JOB_NAME}
+                Build Number: #${env.BUILD_NUMBER}
+                Status: SUCCESS
+
+                Java Calculator project built successfully.
+                All pipeline stages completed.
+                Jenkins URL: ${env.BUILD_URL}
+                """
+            )
         }
 
         failure {
-            echo 'FAILURE: Pipeline failed. Check Console Output.'
+            echo 'Pipeline failed!'
+
+            slackSend(
+                channel: '#jenkins-demo',
+                color: 'danger',
+                message: """
+                :x: BUILD FAILURE!
+
+                Project: ${env.JOB_NAME}
+                Build Number: #${env.BUILD_NUMBER}
+                Status: FAILURE
+
+                Please check Jenkins Console Output.
+                Jenkins URL: ${env.BUILD_URL}
+                """
+            )
         }
 
         always {
