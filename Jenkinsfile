@@ -3,7 +3,7 @@ pipeline {
     agent any
 
     tools {
-        jdk 'JDK17'
+        jdk 'JDK 25'
         maven 'Maven-3.10'
     }
 
@@ -48,7 +48,6 @@ pipeline {
     }
 
     post {
-
         success {
             echo 'Pipeline completed successfully!'
 
@@ -56,14 +55,13 @@ pipeline {
                 channel: '#jenkins-demo',
                 color: 'good',
                 message: """
-                :white_check_mark: BUILD SUCCESS!
+                BUILD SUCCESS!
 
                 Project: ${env.JOB_NAME}
                 Build Number: #${env.BUILD_NUMBER}
                 Status: SUCCESS
 
-                Java Calculator project built successfully.
-                All pipeline stages completed.
+                Calculator project built successfully.
                 Jenkins URL: ${env.BUILD_URL}
                 """
             )
@@ -76,13 +74,13 @@ pipeline {
                 channel: '#jenkins-demo',
                 color: 'danger',
                 message: """
-                :x: BUILD FAILURE!
+                BUILD FAILURE!
 
                 Project: ${env.JOB_NAME}
                 Build Number: #${env.BUILD_NUMBER}
                 Status: FAILURE
 
-                Please check Jenkins Console Output.
+                Check Jenkins Console Output.
                 Jenkins URL: ${env.BUILD_URL}
                 """
             )
