@@ -1,93 +1,58 @@
-
 pipeline {
     agent any
 
+    // Use tools Name configured in Jenkins
     tools {
         jdk 'JDK 25'
         maven 'Maven-3.10'
     }
 
     stages {
-
         stage('SCM Synchronization') {
             steps {
-                echo 'Pulling latest code from GitHub...'
+                echo '📥 Pulling latest code changes from Git repository...'
                 checkout scm
             }
         }
 
         stage('Static Verification') {
             steps {
-                echo 'Checking Maven project...'
+                echo '🔍 Checking Maven project layout rules...'
                 bat 'mvn validate'
             }
         }
 
         stage('Compilation & Automated Testing') {
             steps {
-                echo 'Compiling Java code and running tests...'
+                echo '⚙️ Compiling class layers and verifying test logic stability...'
                 bat 'mvn clean package'
             }
 
             post {
                 always {
-                    echo 'Publishing JUnit test results...'
-                    junit allowEmptyResults: true,
-                          testResults: '**/target/surefire-reports/*.xml'
+                    echo '📊 Publishing Unit Test trends to Jenkins Dashboard...'
+                    junit '**/target/surefire-reports/*.xml'
                 }
             }
         }
 
-        stage('Build Artifact') {
+        stage('SonarQube Analysis') {
             steps {
-                echo 'Building Calculator JAR...'
-                archiveArtifacts artifacts: 'target/*.jar',
-                                 fingerprint: true
+                echo 'Starting SonarQube analysis'
+                withSonarQubeEnv('SonarQube-Local') {
+                    bat 'mvn sonar:sonar'
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Pipeline completed successfully!'
-
-            slackSend(
-                channel: '#jenkins-demo',
-                color: 'good',
-                message: """
-                BUILD SUCCESS!
-
-                Project: ${env.JOB_NAME}
-                Build Number: #${env.BUILD_NUMBER}
-                Status: SUCCESS
-
-                Calculator project built successfully.
-                Jenkins URL: ${env.BUILD_URL}
-                """
-            )
+            echo 'Build and SonarQube analysis completed!'
         }
 
         failure {
-            echo 'Pipeline failed!'
-
-            slackSend(
-                channel: '#jenkins-demo',
-                color: 'danger',
-                message: """
-                BUILD FAILURE!
-
-                Project: ${env.JOB_NAME}
-                Build Number: #${env.BUILD_NUMBER}
-                Status: FAILURE
-
-                Check Jenkins Console Output.
-                Jenkins URL: ${env.BUILD_URL}
-                """
-            )
-        }
-
-        always {
-            echo 'Jenkins Pipeline execution completed.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
